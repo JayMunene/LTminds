@@ -39,17 +39,17 @@ function AuthCard({ phase, onDone }: { phase: "setup" | "login"; onDone: () => v
   }
 
   return (
-    <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-forest p-5">
+    <div className="relative grid min-h-dvh place-items-center bg-forest p-4 sm:p-5">
       <Image src={SITE_IMAGES.leaves} alt="" fill sizes="100vw" className="object-cover opacity-20 mix-blend-luminosity" priority />
-      <form onSubmit={submit} className="relative w-full max-w-md rounded-[2rem] bg-ivory p-7 shadow-2xl sm:p-10" style={{ animation: "pop .6s" }}>
+      <form onSubmit={submit} className="relative w-full max-w-md rounded-[2rem] bg-ivory p-6 shadow-2xl sm:p-10" style={{ animation: "pop .6s" }}>
         <Logo />
         <p className="eyebrow mt-8">{phase === "setup" ? "First-time setup" : "Admin"}</p>
-        <h1 className="mt-2 font-serif text-4xl text-forest">{phase === "setup" ? "Create your admin account" : "Welcome back"}</h1>
+        <h1 className="mt-2 font-serif text-3xl leading-tight text-forest sm:text-4xl">{phase === "setup" ? "Create your admin account" : "Welcome back"}</h1>
         <p className="mt-2 text-sm text-muted">{phase === "setup" ? "This is only needed once. You will need the setup code you chose when connecting the backend." : "Sign in to manage videos and speaking events."}</p>
         <div className="mt-7 grid gap-4">
           <Field label="Email"><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} /></Field>
           <Field label="Password" hint={phase === "setup" ? "At least 10 characters." : undefined}><input type="password" required minLength={phase === "setup" ? 10 : 1} autoComplete={phase === "setup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className={input} /></Field>
-          {phase === "setup" && <Field label="Setup code"><input required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} className={input} /></Field>}
+          {phase === "setup" && <Field label="Setup code"><input required autoComplete="off" autoCapitalize="none" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} className={input} /></Field>}
         </div>
         {error && <p className="mt-4 rounded-2xl bg-red-50 p-4 text-sm text-red-800" role="alert">{error}</p>}
         <div className="mt-6"><Button type="submit" disabled={busy} className="w-full">{busy ? "Please wait…" : phase === "setup" ? "Create account" : "Sign in"}</Button></div>
@@ -109,9 +109,9 @@ function Dashboard({ onSignOut }: { onSignOut: () => void }) {
         <p className="mt-3 max-w-xl text-muted">Add videos and speaking events. Anything marked as published appears on the Resources page within moments.</p>
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex gap-2" role="tablist">
+          <div className="flex min-w-0 flex-wrap gap-2" role="tablist">
             {([["videos", "Videos", lib?.videos.length], ["engagements", "Speaking events", lib?.engagements.length]] as const).map(([k, l, n]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full border px-5 py-2.5 text-sm transition ${tab === k ? "border-forest bg-forest text-ivory" : "border-gold/40 bg-ivory text-forest hover:border-forest"}`}>{l}{typeof n === "number" ? ` (${n})` : ""}</button>
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`max-w-full rounded-full border px-3 py-2.5 text-sm transition sm:px-5 ${tab === k ? "border-forest bg-forest text-ivory" : "border-gold/40 bg-ivory text-forest hover:border-forest"}`}>{l}{typeof n === "number" ? ` (${n})` : ""}</button>
             ))}
           </div>
           <Button onClick={() => setEditing({ kind: tab === "videos" ? "video" : "engagement", item: null })}>{tab === "videos" ? "Add a video" : "Add a speaking event"}</Button>
