@@ -11,6 +11,8 @@ export type EngagementItem = {
   id: string; name: string; organiser: string; date: string; location?: string; role?: string; topic?: string
   description?: string; photos: Photo[]; video?: VideoItem; link?: string
 }
+export type ArticleItem = { id: string; title: string; summary: string; body: string; cover?: string }
+export type DownloadItem = { id: string; title: string; description: string; fileUrl: string }
 
 /** Raw documents as stored by the Supabase edge function. */
 export type RawVideo = {
@@ -22,6 +24,8 @@ export type RawEngagement = {
   photos: { url: string; caption: string }[]; videoId: string; link: string; status: "draft" | "published"; createdAt: string; updatedAt: string
   video?: RawVideo | null
 }
+export type RawArticle = { id: string; title: string; summary: string; body: string; coverUrl: string; status: "draft" | "published"; createdAt: string; updatedAt: string }
+export type RawDownload = { id: string; title: string; description: string; fileUrl: string; status: "draft" | "published"; createdAt: string; updatedAt: string }
 
 export const CATEGORY_LABELS: Record<string, string> = { talk: "Talk or keynote", interview: "Interview or podcast", teaching: "Teaching", event: "Event highlights", other: "Other" }
 const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : undefined)
@@ -44,16 +48,29 @@ export function toEngagementItem(e: RawEngagement): EngagementItem {
   }
 }
 
+export function toArticleItem(a: RawArticle): ArticleItem {
+  return { id: a.id, title: a.title, summary: a.summary, body: a.body, cover: a.coverUrl || undefined }
+}
+
+export function toDownloadItem(d: RawDownload): DownloadItem {
+  return { id: d.id, title: d.title, description: d.description, fileUrl: d.fileUrl }
+}
+
 /** Published library, read on the server and cached. The admin page refreshes it through /api/revalidate. */
-export async function getLibrary(): Promise<{ videos: VideoItem[]; engagements: EngagementItem[] }> {
+export async function getLibrary(): Promise<{ videos: VideoItem[]; engagements: EngagementItem[]; articles: ArticleItem[]; downloads: DownloadItem[] }> {
   try {
     const res = await fetch(`${FUNCTION_URL}/public/library`, { headers: anonHeaders, next: { revalidate: 60, tags: ["library"] } })
     if (!res.ok) throw new Error(`library ${res.status}`)
-    const data = (await res.json()) as { videos: RawVideo[]; engagements: RawEngagement[] }
+    const data = (await res.json()) as { videos: RawVideo[]; engagements: RawEngagement[]; articles: RawArticle[]; downloads: RawDownload[] }
     const videos = data.videos.map(toVideoItem).filter((v): v is VideoItem => Boolean(v))
-    return { videos: [...videos.filter((v) => v.featured), ...videos.filter((v) => !v.featured)], engagements: data.engagements.map(toEngagementItem) }
+    return {
+      videos: [...videos.filter((v) => v.featured), ...videos.filter((v) => !v.featured)],
+      engagements: data.engagements.map(toEngagementItem),
+      articles: (data.articles ?? []).map(toArticleItem),
+      downloads: (data.downloads ?? []).map(toDownloadItem),
+    }
   } catch (e) {
     console.error("Could not load the library", e)
-    return { videos: [], engagements: [] }
+    return { videos: [], engagements: [], articles: [], downloads: [] }
   }
 }

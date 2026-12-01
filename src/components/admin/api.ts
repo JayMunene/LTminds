@@ -1,5 +1,5 @@
 import { FUNCTION_URL, anonHeaders, supabase } from "@/lib/supabase";
-import type { RawEngagement, RawVideo } from "@/lib/library";
+import type { RawArticle, RawDownload, RawEngagement, RawVideo } from "@/lib/library";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -18,7 +18,7 @@ export async function call<T = unknown>(path: string, opts: { method?: string; b
   return data as T;
 }
 
-export const getAdminLibrary = () => call<{ videos: RawVideo[]; engagements: RawEngagement[] }>("/admin/library");
+export const getAdminLibrary = () => call<{ videos: RawVideo[]; engagements: RawEngagement[]; articles: RawArticle[]; downloads: RawDownload[] }>("/admin/library");
 
 /** Tells the website to refresh its cached Resources page right away. */
 export async function refreshSite() {

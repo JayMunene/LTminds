@@ -42,7 +42,7 @@ export function useUpload() {
   return { upload, busy, error };
 }
 
-export function FileField({ label, hint, accept, value, onChange, kind }: { label: string; hint?: string; accept: string; value: string; onChange: (url: string) => void; kind: "image" | "video" }) {
+export function FileField({ label, hint, accept, value, onChange, kind }: { label: string; hint?: string; accept: string; value: string; onChange: (url: string) => void; kind: "image" | "video" | "document" }) {
   const id = useId();
   const { upload, busy, error } = useUpload();
   return (
@@ -51,6 +51,7 @@ export function FileField({ label, hint, accept, value, onChange, kind }: { labe
       <div className="flex items-center gap-4 rounded-2xl border border-dashed border-gold/60 p-3">
         {value && kind === "image" && <span className="relative block size-20 shrink-0 overflow-hidden rounded-xl bg-tint"><Image src={value} alt="" fill sizes="80px" className="object-cover" /></span>}
         {value && kind === "video" && <span className="grid size-20 shrink-0 place-items-center rounded-xl bg-tint text-forest"><Icon name="video" className="size-7" /></span>}
+        {value && kind === "document" && <span className="grid size-20 shrink-0 place-items-center rounded-xl bg-tint text-xs font-semibold tracking-widest text-forest">PDF</span>}
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-muted">{busy ? "Uploading…" : value ? "File added" : "No file chosen"}</p>
           <div className="mt-2 flex flex-wrap gap-2">

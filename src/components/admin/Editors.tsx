@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button, Modal } from "../ui";
-import type { RawEngagement, RawVideo } from "@/lib/library";
+import type { RawArticle, RawDownload, RawEngagement, RawVideo } from "@/lib/library";
 import { call } from "./api";
 import { Field, FileField, PhotosField, Switch, input } from "./fields";
 
@@ -106,6 +106,65 @@ export function EngagementEditor({ open, item, videos, onClose, onSaved }: { ope
         <Field label="Related video (optional)" hint="Choose one of the videos you have added."><select value={v.videoId} onChange={(e) => set("videoId", e.target.value)} className={input}><option value="">None</option>{videos.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></Field>
         <Field label="Event link (optional)"><input value={v.link} onChange={(e) => set("link", e.target.value)} placeholder="https://" className={input} /></Field>
         <Switch on={v.status === "published"} onChange={(x) => set("status", x ? "published" : "draft")} label="Show on the website" hint={v.status === "published" ? "Visitors can see this event." : "Saved as a draft. Hidden from visitors."} />
+        <SaveBar saving={saving} error={error} published={v.status === "published"} />
+      </form>
+    </Shell>
+  );
+}
+
+export function ArticleEditor({ open, item, onClose, onSaved }: { open: boolean; item: RawArticle | null; onClose: () => void; onSaved: () => void }) {
+  const [v, setV] = useState(() => ({
+    title: item?.title ?? "", summary: item?.summary ?? "", body: item?.body ?? "", coverUrl: item?.coverUrl ?? "", status: item?.status ?? "published",
+  }));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((x) => ({ ...x, [k]: val }));
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); setSaving(true); setError("");
+    try {
+      await call(item ? `/admin/articles/${item.id}` : "/admin/articles", { method: item ? "PUT" : "POST", body: v });
+      onSaved();
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not save."); } finally { setSaving(false); }
+  }
+
+  return (
+    <Shell open={open} onClose={onClose} title={item ? "Edit article" : "Add an article"}>
+      <form onSubmit={save} className="mt-6 grid gap-5">
+        <Field label="Title"><input required maxLength={160} value={v.title} onChange={(e) => set("title", e.target.value)} className={input} /></Field>
+        <Field label="Summary" hint="A short introduction shown on the Resources page."><textarea required maxLength={500} rows={3} value={v.summary} onChange={(e) => set("summary", e.target.value)} className={input} /></Field>
+        <Field label="Article text" hint="Plain text; separate paragraphs with blank lines."><textarea required maxLength={20000} rows={12} value={v.body} onChange={(e) => set("body", e.target.value)} className={input} /></Field>
+        <FileField label="Cover image (optional)" kind="image" accept="image/jpeg,image/png,image/webp" value={v.coverUrl} onChange={(url) => set("coverUrl", url)} />
+        <Switch on={v.status === "published"} onChange={(published) => set("status", published ? "published" : "draft")} label="Show on the website" hint={v.status === "published" ? "Visitors can read this article." : "Saved as a draft. Hidden from visitors."} />
+        <SaveBar saving={saving} error={error} published={v.status === "published"} />
+      </form>
+    </Shell>
+  );
+}
+
+export function DownloadEditor({ open, item, onClose, onSaved }: { open: boolean; item: RawDownload | null; onClose: () => void; onSaved: () => void }) {
+  const [v, setV] = useState(() => ({
+    title: item?.title ?? "", description: item?.description ?? "", fileUrl: item?.fileUrl ?? "", status: item?.status ?? "published",
+  }));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((x) => ({ ...x, [k]: val }));
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); setSaving(true); setError("");
+    try {
+      await call(item ? `/admin/downloads/${item.id}` : "/admin/downloads", { method: item ? "PUT" : "POST", body: v });
+      onSaved();
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not save."); } finally { setSaving(false); }
+  }
+
+  return (
+    <Shell open={open} onClose={onClose} title={item ? "Edit download" : "Add a download"}>
+      <form onSubmit={save} className="mt-6 grid gap-5">
+        <Field label="Title"><input required maxLength={160} value={v.title} onChange={(e) => set("title", e.target.value)} className={input} /></Field>
+        <Field label="Description"><textarea required maxLength={500} rows={3} value={v.description} onChange={(e) => set("description", e.target.value)} className={input} /></Field>
+        <FileField label="PDF material" kind="document" accept="application/pdf,.pdf" value={v.fileUrl} onChange={(url) => set("fileUrl", url)} hint="Upload a PDF up to 20 MB." />
+        <Switch on={v.status === "published"} onChange={(published) => set("status", published ? "published" : "draft")} label="Show on the website" hint={v.status === "published" ? "Visitors can download this file." : "Saved as a draft. Hidden from visitors."} />
         <SaveBar saving={saving} error={error} published={v.status === "published"} />
       </form>
     </Shell>

@@ -3,14 +3,20 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Icon, Logo } from "../ui";
 import { ApiError, call, getAdminLibrary, refreshSite } from "./api";
-import { EngagementEditor, VideoEditor } from "./Editors";
+import { ArticleEditor, DownloadEditor, EngagementEditor, VideoEditor } from "./Editors";
 import { Field, input } from "./fields";
 import { FUNCTION_URL, anonHeaders, supabase } from "@/lib/supabase";
 import { SITE_IMAGES } from "@/lib/media";
 import { parseVideoUrl } from "@/lib/video";
-import { CATEGORY_LABELS, type RawEngagement, type RawVideo } from "@/lib/library";
+import { CATEGORY_LABELS, type RawArticle, type RawDownload, type RawEngagement, type RawVideo } from "@/lib/library";
 
 type Phase = "loading" | "setup" | "login" | "in";
+type AdminTab = "videos" | "engagements" | "articles" | "downloads";
+type Editing =
+  | { kind: "video"; item: RawVideo | null }
+  | { kind: "engagement"; item: RawEngagement | null }
+  | { kind: "article"; item: RawArticle | null }
+  | { kind: "download"; item: RawDownload | null };
 
 function AuthCard({ phase, onDone }: { phase: "setup" | "login"; onDone: () => void }) {
   const [email, setEmail] = useState("");
@@ -74,10 +80,10 @@ function DeleteButton({ onDelete }: { onDelete: () => Promise<void> }) {
 }
 
 function Dashboard({ onSignOut }: { onSignOut: () => void }) {
-  const [tab, setTab] = useState<"videos" | "engagements">("videos");
-  const [lib, setLib] = useState<{ videos: RawVideo[]; engagements: RawEngagement[] } | null>(null);
+  const [tab, setTab] = useState<AdminTab>("videos");
+  const [lib, setLib] = useState<{ videos: RawVideo[]; engagements: RawEngagement[]; articles: RawArticle[]; downloads: RawDownload[] } | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [editing, setEditing] = useState<{ kind: "video" | "engagement"; item: RawVideo | RawEngagement | null } | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const [toast, setToast] = useState("");
 
   const load = useCallback(async () => {
@@ -88,9 +94,26 @@ function Dashboard({ onSignOut }: { onSignOut: () => void }) {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 4500); return () => clearTimeout(t); }, [toast]);
 
   const saved = async (msg: string) => { setEditing(null); setToast(msg); await load(); await refreshSite(); };
-  const remove = async (kind: "videos" | "engagements", id: string) => { try { await call(`/admin/${kind}/${id}`, { method: "DELETE" }); await saved("Deleted."); } catch (e) { setToast(e instanceof Error ? e.message : "Could not delete."); } };
+  const remove = async (kind: AdminTab, id: string) => { try { await call(`/admin/${kind}/${id}`, { method: "DELETE" }); await saved("Deleted."); } catch (e) { setToast(e instanceof Error ? e.message : "Could not delete."); } };
 
-  const items = lib ? (tab === "videos" ? lib.videos : lib.engagements) : [];
+  const beginCreate = () => {
+    if (tab === "videos") setEditing({ kind: "video", item: null });
+    else if (tab === "engagements") setEditing({ kind: "engagement", item: null });
+    else if (tab === "articles") setEditing({ kind: "article", item: null });
+    else setEditing({ kind: "download", item: null });
+  };
+  const emptyCopy: Record<AdminTab, [string, string]> = {
+    videos: ["No videos yet", "Paste a YouTube or Vimeo link, or upload a file, to share your first video."],
+    engagements: ["No speaking events yet", "Add a past talk or conference with its date and photos."],
+    articles: ["No articles yet", "Write an article to share practical guidance on the Resources page."],
+    downloads: ["No downloadable materials yet", "Upload a PDF guide or handout for visitors to download."],
+  };
+  const tabs: [AdminTab, string, number | undefined][] = [
+    ["videos", "Videos", lib?.videos.length],
+    ["engagements", "Speaking events", lib?.engagements.length],
+    ["articles", "Articles", lib?.articles.length],
+    ["downloads", "Downloads", lib?.downloads.length],
+  ];
   return (
     <div className="min-h-dvh bg-beige">
       <header className="sticky top-0 z-40 border-b border-gold/30 bg-ivory/90 backdrop-blur-xl">
@@ -106,23 +129,23 @@ function Dashboard({ onSignOut }: { onSignOut: () => void }) {
       <main className="mx-auto max-w-5xl px-4 pb-24 pt-10 sm:px-6">
         <p className="eyebrow">Admin</p>
         <h1 className="mt-2 font-serif text-5xl text-forest sm:text-6xl">Your library</h1>
-        <p className="mt-3 max-w-xl text-muted">Add videos and speaking events. Anything marked as published appears on the Resources page within moments.</p>
+        <p className="mt-3 max-w-xl text-muted">Add videos, speaking events, articles and PDF downloads. Published items appear on the Resources page.</p>
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 flex-wrap gap-2" role="tablist">
-            {([["videos", "Videos", lib?.videos.length], ["engagements", "Speaking events", lib?.engagements.length]] as const).map(([k, l, n]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`max-w-full rounded-full border px-3 py-2.5 text-sm transition sm:px-5 ${tab === k ? "border-forest bg-forest text-ivory" : "border-gold/40 bg-ivory text-forest hover:border-forest"}`}>{l}{typeof n === "number" ? ` (${n})` : ""}</button>
+            {tabs.map(([key, label, count]) => (
+              <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`max-w-full rounded-full border px-3 py-2.5 text-sm transition sm:px-5 ${tab === key ? "border-forest bg-forest text-ivory" : "border-gold/40 bg-ivory text-forest hover:border-forest"}`}>{label}{typeof count === "number" ? ` (${count})` : ""}</button>
             ))}
           </div>
-          <Button onClick={() => setEditing({ kind: tab === "videos" ? "video" : "engagement", item: null })}>{tab === "videos" ? "Add a video" : "Add a speaking event"}</Button>
+          <Button onClick={beginCreate}>{({ videos: "Add a video", engagements: "Add a speaking event", articles: "Add an article", downloads: "Add a download" })[tab]}</Button>
         </div>
 
         {loadError && <p className="mt-6 rounded-2xl bg-red-50 p-4 text-sm text-red-800" role="alert">{loadError}</p>}
         {!lib && !loadError && <p className="mt-10 text-muted">Loading…</p>}
-        {lib && items.length === 0 && (
+        {lib && lib[tab].length === 0 && (
           <div className="mt-8 rounded-[2rem] border border-dashed border-gold/60 bg-ivory p-10 text-center">
-            <p className="font-serif text-3xl text-forest">{tab === "videos" ? "No videos yet" : "No speaking events yet"}</p>
-            <p className="mx-auto mt-2 max-w-sm text-sm text-muted">{tab === "videos" ? "Paste a YouTube or Vimeo link, or upload a file, to share your first video." : "Add a past talk or conference with its date and photos."}</p>
+            <p className="font-serif text-3xl text-forest">{emptyCopy[tab][0]}</p>
+            <p className="mx-auto mt-2 max-w-sm text-sm text-muted">{emptyCopy[tab][1]}</p>
           </div>
         )}
 
@@ -152,11 +175,33 @@ function Dashboard({ onSignOut }: { onSignOut: () => void }) {
               <div className="flex items-center gap-1"><button onClick={() => setEditing({ kind: "engagement", item: e })} className="rounded-full border border-forest/30 px-5 py-2 text-sm text-forest transition hover:bg-forest hover:text-ivory">Edit</button><DeleteButton onDelete={() => remove("engagements", e.id)} /></div>
             </li>
           ))}
+          {tab === "articles" && lib?.articles.map((article) => (
+            <li key={article.id} className="flex flex-col gap-4 rounded-[1.75rem] border border-gold/30 bg-ivory p-4 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2"><Badge published={article.status === "published"} /><span className="text-xs text-muted">Article</span></div>
+                <p className="mt-2 break-words font-serif text-2xl text-forest">{article.title}</p>
+                <p className="text-sm text-muted">{article.summary}</p>
+              </div>
+              <div className="flex items-center gap-1"><button onClick={() => setEditing({ kind: "article", item: article })} className="rounded-full border border-forest/30 px-5 py-2 text-sm text-forest transition hover:bg-forest hover:text-ivory">Edit</button><DeleteButton onDelete={() => remove("articles", article.id)} /></div>
+            </li>
+          ))}
+          {tab === "downloads" && lib?.downloads.map((download) => (
+            <li key={download.id} className="flex flex-col gap-4 rounded-[1.75rem] border border-gold/30 bg-ivory p-4 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2"><Badge published={download.status === "published"} /><span className="text-xs text-muted">PDF</span></div>
+                <p className="mt-2 break-words font-serif text-2xl text-forest">{download.title}</p>
+                <p className="text-sm text-muted">{download.description}</p>
+              </div>
+              <div className="flex items-center gap-1"><button onClick={() => setEditing({ kind: "download", item: download })} className="rounded-full border border-forest/30 px-5 py-2 text-sm text-forest transition hover:bg-forest hover:text-ivory">Edit</button><DeleteButton onDelete={() => remove("downloads", download.id)} /></div>
+            </li>
+          ))}
         </ul>
       </main>
 
       {editing?.kind === "video" && <VideoEditor key={editing.item?.id ?? "new"} open item={editing.item as RawVideo | null} onClose={() => setEditing(null)} onSaved={() => saved("Saved. It will appear on the website within moments.")} />}
       {editing?.kind === "engagement" && <EngagementEditor key={editing.item?.id ?? "new"} open item={editing.item as RawEngagement | null} videos={lib?.videos ?? []} onClose={() => setEditing(null)} onSaved={() => saved("Saved. It will appear on the website within moments.")} />}
+      {editing?.kind === "article" && <ArticleEditor key={editing.item?.id ?? "new"} open item={editing.item} onClose={() => setEditing(null)} onSaved={() => saved("Article saved.")} />}
+      {editing?.kind === "download" && <DownloadEditor key={editing.item?.id ?? "new"} open item={editing.item} onClose={() => setEditing(null)} onSaved={() => saved("Download saved.")} />}
       {toast && <div role="status" className="fixed bottom-6 left-1/2 z-[120] -translate-x-1/2 rounded-full bg-deep px-6 py-3 text-sm text-ivory shadow-2xl" style={{ animation: "pop .4s" }}>{toast}</div>}
     </div>
   );

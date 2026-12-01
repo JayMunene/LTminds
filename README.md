@@ -1,6 +1,6 @@
 # LT Minds website
 
-Public marketing site plus an admin page (`/admin`) where videos and speaking events are managed.
+Public marketing site plus an admin page (`/admin`) for managing videos, speaking events, articles and downloadable PDF materials.
 
 - Frontend: Next.js 16 (App Router), React 19, Tailwind CSS v4, deployed on **Vercel**
 - Backend: **Supabase** (Auth for the admin login, Storage for uploads, one Edge Function, one table)
@@ -34,7 +34,7 @@ Requires Node 20.9 or newer. Other scripts: `pnpm build`, `pnpm start`, `pnpm li
    ```
    (`supabase/config.toml` already maps this name to `supabase/functions/server/index.tsx`.)
    Check it: `https://YOUR-PROJECT-REF.supabase.co/functions/v1/make-server-626492fc/health` returns `{"status":"ok"}`.
-6. The function creates the public storage bucket `make-626492fc-lt-minds-media` on the first upload.
+6. The function creates the public storage bucket `make-626492fc-lt-minds-media` on the first upload. Admin uploads can include images, videos and PDF materials.
 
 ## 3. Environment variables
 
@@ -68,7 +68,7 @@ See `content/README.md`. Fill in `content/library.json`, add files to `content/m
 
 ## How content reaches the site
 
-The Resources page reads published videos and events from the edge function and is cached for up to a minute. Saving in `/admin` also calls `/api/revalidate`, which refreshes the page immediately.
+The Resources page reads published videos, events, articles and downloads from the edge function and is cached for up to a minute. Saving in `/admin` also calls `/api/revalidate`, which refreshes the page immediately.
 
 ## Site images
 
@@ -76,7 +76,7 @@ The consulting-room photo, Lisa's portrait and decorative foliage are stored in 
 
 ## Good to know
 
-- Uploaded images are limited to 10 MB and videos to 50 MB (Supabase free plan limit). For longer videos, paste a YouTube or Vimeo link.
+- Uploaded images are limited to 10 MB, PDF materials to 20 MB, and videos to 50 MB (Supabase free plan limit). For longer videos, paste a YouTube or Vimeo link.
 - The clinician profiles (`src/data.ts`) are illustrative placeholders, not real people. Replace them before launch.
 - Booking and enquiry forms are front-end only for now; they do not send email yet.
 - The About page's "Verify us" cards need real addresses in `PORTALS` in `src/data.ts` (until then they show "Link coming soon").

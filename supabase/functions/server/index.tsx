@@ -9,6 +9,7 @@ const P = "/make-server-626492fc";
 const BUCKET = "make-626492fc-lt-minds-media";
 const MAX_IMAGE = 10 * 1024 * 1024;
 const MAX_VIDEO = 50 * 1024 * 1024;
+const MAX_DOCUMENT = 20 * 1024 * 1024;
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -76,9 +77,28 @@ function cleanEngagement(b: any) {
   return { value: out };
 }
 
+function cleanArticle(b: any) {
+  const out = {
+    title: str(b.title, 160), summary: str(b.summary, 500), body: str(b.body, 20000),
+    coverUrl: ownUrl(b.coverUrl), status: status(b.status),
+  };
+  if (!out.title || !out.summary || !out.body) return { error: "Please add an article title, summary and body." };
+  return { value: out };
+}
+
+function cleanDownload(b: any) {
+  const fileUrl = ownUrl(b.fileUrl);
+  const out = { title: str(b.title, 160), description: str(b.description, 500), fileUrl, status: status(b.status) };
+  if (!out.title || !out.description) return { error: "Please add a title and description." };
+  if (!out.fileUrl || !pathOf(out.fileUrl).startsWith("documents/")) return { error: "Please upload a PDF document." };
+  return { value: out };
+}
+
 const byDate = (a: any, b: any) => (b.eventDate || b.createdAt).localeCompare(a.eventDate || a.createdAt);
 const allVideos = async () => ((await kv.getByPrefix("video:")) as any[]).sort(byDate);
 const allEngagements = async () => ((await kv.getByPrefix("engagement:")) as any[]).sort(byDate);
+const allArticles = async () => ((await kv.getByPrefix("article:")) as any[]).sort(byDate);
+const allDownloads = async () => ((await kv.getByPrefix("download:")) as any[]).sort(byDate);
 
 // ---------- public ----------
 app.get(`${P}/health`, (c) => c.json({ status: "ok" }));
@@ -88,7 +108,9 @@ app.get(`${P}/public/library`, async (c) => {
     const videos = (await allVideos()).filter((v) => v.status === "published");
     const byId = new Map(videos.map((v) => [v.id, v]));
     const engagements = (await allEngagements()).filter((e) => e.status === "published").map((e) => ({ ...e, video: e.videoId ? byId.get(e.videoId) ?? null : null }));
-    return c.json({ videos, engagements });
+    const articles = (await allArticles()).filter((a) => a.status === "published");
+    const downloads = (await allDownloads()).filter((d) => d.status === "published");
+    return c.json({ videos, engagements, articles, downloads });
   } catch (e) {
     console.log("public library error", e);
     return c.json({ error: "Could not load the library." }, 500);
@@ -123,12 +145,14 @@ app.get(`${P}/admin/whoami`, async (c) => ((await requireAdmin(c)) ? c.json({ ok
 // ---------- admin ----------
 app.get(`${P}/admin/library`, async (c) => {
   if (!(await requireAdmin(c))) return deny(c);
-  return c.json({ videos: await allVideos(), engagements: await allEngagements() });
+  return c.json({ videos: await allVideos(), engagements: await allEngagements(), articles: await allArticles(), downloads: await allDownloads() });
 });
 
-for (const kind of ["video", "engagement"] as const) {
-  const clean = kind === "video" ? cleanVideo : cleanEngagement;
-  const urlsOf = (d: any) => (kind === "video" ? [d.videoFileUrl, d.thumbUrl] : (d.photos ?? []).map((p: any) => p.url));
+for (const kind of ["video", "engagement", "article", "download"] as const) {
+  const clean = kind === "video" ? cleanVideo : kind === "engagement" ? cleanEngagement : kind === "article" ? cleanArticle : cleanDownload;
+  const urlsOf = (d: any) => kind === "video" ? [d.videoFileUrl, d.thumbUrl]
+    : kind === "engagement" ? (d.photos ?? []).map((p: any) => p.url)
+      : kind === "article" ? [d.coverUrl] : [d.fileUrl];
 
   app.post(`${P}/admin/${kind}s`, async (c) => {
     if (!(await requireAdmin(c))) return deny(c);
@@ -178,10 +202,13 @@ app.post(`${P}/admin/upload`, async (c) => {
     if (!(file instanceof File)) return c.json({ error: "No file received." }, 400);
     const isImage = /^image\/(jpeg|png|webp|gif|avif)$/.test(file.type);
     const isVideo = /^video\/(mp4|webm|quicktime)$/.test(file.type);
-    if (!isImage && !isVideo) return c.json({ error: "Please upload a JPG, PNG, WebP image or an MP4 video." }, 400);
-    if (file.size > (isImage ? MAX_IMAGE : MAX_VIDEO)) return c.json({ error: isImage ? "Images must be under 10 MB." : "Videos must be under 50 MB. For longer videos, paste a YouTube or Vimeo link instead." }, 400);
-    const ext = (file.name.split(".").pop() || (isImage ? "jpg" : "mp4")).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
-    const path = `${isImage ? "images" : "videos"}/${crypto.randomUUID()}.${ext}`;
+    const isDocument = file.type === "application/pdf";
+    if (!isImage && !isVideo && !isDocument) return c.json({ error: "Please upload a JPG, PNG or WebP image, a supported video, or a PDF document." }, 400);
+    const maxSize = isImage ? MAX_IMAGE : isVideo ? MAX_VIDEO : MAX_DOCUMENT;
+    if (file.size > maxSize) return c.json({ error: isImage ? "Images must be under 10 MB." : isVideo ? "Videos must be under 50 MB. For longer videos, paste a YouTube or Vimeo link instead." : "PDF documents must be under 20 MB." }, 400);
+    const ext = (file.name.split(".").pop() || (isImage ? "jpg" : isVideo ? "mp4" : "pdf")).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
+    const folder = isImage ? "images" : isVideo ? "videos" : "documents";
+    const path = `${folder}/${crypto.randomUUID()}.${ext}`;
     const { error } = await sb.storage.from(BUCKET).upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
     if (error) return c.json({ error: error.message }, 500);
     return c.json({ url: publicBase() + path });
