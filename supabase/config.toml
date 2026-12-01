@@ -1,5 +1,5 @@
 # Minimal Supabase CLI config. Run `supabase link --project-ref <ref>` to attach your project.
-project_id = "lt-minds"
+project_id = "gkdhmwqbbljdomhxdjit"
 
 [functions.make-server-626492fc]
 # The function performs its own admin check; the public library endpoint must be callable without a user session.
