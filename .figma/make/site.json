@@ -1,0 +1,10 @@
+{
+  "description": "Explore therapy services, find licensed clinicians by specialty and availability, verify insurance, access mental wellness resources, and book a consultation.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "_help": "COPY entries from here into library.json. Delete this file's example values; every REPLACE_ME must be changed. See content/README.md for the rules.",
+  "videos": [
+    {
+      "slug": "replace-me-short-lowercase-name",
+      "title": "REPLACE_ME Video title",
+      "description": "REPLACE_ME One or two sentences, up to 600 characters. Plain and warm. No guaranteed results.",
+      "source": "link",
+      "url": "https://www.youtube.com/watch?v=REPLACE_ME",
+      "file": "",
+      "cover": "",
+      "category": "talk",
+      "date": "2025-01-31",
+      "featured": false,
+      "published": true
+    }
+  ],
+  "engagements": [
+    {
+      "slug": "replace-me-event-name-2025",
+      "name": "REPLACE_ME Event name",
+      "organiser": "REPLACE_ME Organiser",
+      "date": "2025-01-31",
+      "location": "REPLACE_ME City, Country (or Online)",
+      "role": "REPLACE_ME Keynote speaker",
+      "topic": "REPLACE_ME Mindset and identity",
+      "description": "REPLACE_ME One or two sentences about the event.",
+      "photos": [
+        {
+          "file": "event-name-2025-main.jpg",
+          "caption": "",
+          "permission": true,
+          "permissionNote": "REPLACE_ME Who gave written permission, and when",
+          "showsMinors": false,
+          "consentNote": "",
+          "facesProtected": false
+        }
+      ],
+      "videoSlug": "",
+      "link": "",
+      "published": true
+    }
+  ]
+}
