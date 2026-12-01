@@ -1,6 +1,19 @@
 # Minimal Supabase CLI config. Run `supabase link --project-ref <ref>` to attach your project.
 project_id = "gkdhmwqbbljdomhxdjit"
 
+[auth]
+site_url = "https://ltminds.vercel.app"
+additional_redirect_urls = [
+  "https://ltminds.vercel.app/",
+  "https://ltminds.vercel.app/**",
+  "https://lt-minds.vercel.app/",
+  "https://lt-minds.vercel.app/**",
+  "https://ltminds-jay-munenes-projects.vercel.app/",
+  "https://ltminds-jay-munenes-projects.vercel.app/**",
+  "https://ltminds-*-jay-munenes-projects.vercel.app",
+  "https://ltminds-*-jay-munenes-projects.vercel.app/**",
+]
+
 [functions.make-server-626492fc]
 # The function performs its own admin check; the public library endpoint must be callable without a user session.
 verify_jwt = false

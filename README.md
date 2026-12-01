@@ -58,7 +58,7 @@ Open `/admin`. On first visit it asks for an email, a password (10+ characters) 
 1. Push this repo to GitHub and import it in Vercel (framework: Next.js, default settings).
 2. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel for every environment that needs the backend. Set `NEXT_PUBLIC_SITE_URL` to your production domain; Vercel's domain is used as a fallback if it is omitted.
 3. Set `NEXT_PUBLIC_ALLOW_INDEXING` to `true` only after launch approval.
-4. Deploy. In Supabase > Authentication > URL Configuration, set the Site URL to your Vercel production address.
+4. Deploy. In Supabase > Authentication > URL Configuration, set the Site URL to `https://ltminds.vercel.app`.
 
 Never add the Supabase service-role key to a `NEXT_PUBLIC_` variable or the frontend. The edge function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY` automatically.
 
