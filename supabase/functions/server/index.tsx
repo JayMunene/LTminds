@@ -1,4 +1,5 @@
 import { Hono } from "npm:hono";
+import { bodyLimit } from "npm:hono/body-limit";
 import { cors } from "npm:hono/cors";
 import { logger } from "npm:hono/logger";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -10,11 +11,27 @@ const BUCKET = "make-626492fc-lt-minds-media";
 const MAX_IMAGE = 10 * 1024 * 1024;
 const MAX_VIDEO = 50 * 1024 * 1024;
 const MAX_DOCUMENT = 20 * 1024 * 1024;
+const JSON_BODY_LIMIT = 64 * 1024;
+const SETUP_BODY_LIMIT = 8 * 1024;
+const UPLOAD_BODY_LIMIT = MAX_VIDEO + 1024 * 1024;
+const jsonBodyLimit = bodyLimit({ maxSize: JSON_BODY_LIMIT });
+const setupBodyLimit = bodyLimit({ maxSize: SETUP_BODY_LIMIT });
+const uploadBodyLimit = bodyLimit({ maxSize: UPLOAD_BODY_LIMIT });
+const trustedOrigins = new Set([
+  "https://ltminds.vercel.app",
+  "https://ltminds-jay-munenes-projects.vercel.app",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+]);
+const corsOrigin = (origin: string) =>
+  trustedOrigins.has(origin) || /^https:\/\/ltminds-[a-z0-9-]+-jay-munenes-projects\.vercel\.app$/.test(origin)
+    ? origin
+    : "https://ltminds.vercel.app";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 app.use("*", logger(console.log));
-app.use("/*", cors({ origin: "*", allowHeaders: ["Content-Type", "Authorization", "apikey", "x-user-token"], allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"], exposeHeaders: ["Content-Length"], maxAge: 600 }));
+app.use("/*", cors({ origin: corsOrigin, allowHeaders: ["Content-Type", "Authorization", "apikey", "x-user-token"], allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"], exposeHeaders: ["Content-Length"], maxAge: 600 }));
 
 // ---------- helpers ----------
 let bucketReady: Promise<void> | null = null;
@@ -44,6 +61,19 @@ async function requireAdmin(c: any) {
   return data.user;
 }
 const deny = (c: any) => c.json({ error: "Please sign in again." }, 401);
+const adminOnly = async (c: any, next: () => Promise<void>) => {
+  if (!(await requireAdmin(c))) return deny(c);
+  await next();
+};
+
+async function adminSetupComplete() {
+  const [legacyMarker, { data, error }] = await Promise.all([
+    kv.get("admin:created"),
+    sb.from("admin_setup_guard").select("completed_at").eq("id", 1).maybeSingle(),
+  ]);
+  if (error) throw error;
+  return Boolean(legacyMarker || data?.completed_at);
+}
 
 async function removeFiles(urls: string[]) {
   const paths = urls.filter((u) => u && u.startsWith(publicBase())).map(pathOf);
@@ -95,21 +125,37 @@ function cleanDownload(b: any) {
 }
 
 const byDate = (a: any, b: any) => (b.eventDate || b.createdAt).localeCompare(a.eventDate || a.createdAt);
-const allVideos = async () => ((await kv.getByPrefix("video:")) as any[]).sort(byDate);
 const allEngagements = async () => ((await kv.getByPrefix("engagement:")) as any[]).sort(byDate);
-const allArticles = async () => ((await kv.getByPrefix("article:")) as any[]).sort(byDate);
-const allDownloads = async () => ((await kv.getByPrefix("download:")) as any[]).sort(byDate);
+const readLibraryCollections = async () => {
+  const { data, error } = await sb.from("kv_store_626492fc").select("key, value")
+    .or("key.like.video:%,key.like.engagement:%,key.like.article:%,key.like.download:%");
+  if (error) throw new Error(`Library query failed: ${error.message}`);
+
+  const collections = { videos: [] as any[], engagements: [] as any[], articles: [] as any[], downloads: [] as any[] };
+  for (const row of data ?? []) {
+    if (row.key.startsWith("video:")) collections.videos.push(row.value);
+    else if (row.key.startsWith("engagement:")) collections.engagements.push(row.value);
+    else if (row.key.startsWith("article:")) collections.articles.push(row.value);
+    else if (row.key.startsWith("download:")) collections.downloads.push(row.value);
+  }
+  collections.videos.sort(byDate);
+  collections.engagements.sort(byDate);
+  collections.articles.sort(byDate);
+  collections.downloads.sort(byDate);
+  return collections;
+};
 
 // ---------- public ----------
 app.get(`${P}/health`, (c) => c.json({ status: "ok" }));
 
 app.get(`${P}/public/library`, async (c) => {
   try {
-    const videos = (await allVideos()).filter((v) => v.status === "published");
+    const { videos: allVideos, engagements: allEngagements, articles: allArticles, downloads: allDownloads } = await readLibraryCollections();
+    const videos = allVideos.filter((v) => v.status === "published");
     const byId = new Map(videos.map((v) => [v.id, v]));
-    const engagements = (await allEngagements()).filter((e) => e.status === "published").map((e) => ({ ...e, video: e.videoId ? byId.get(e.videoId) ?? null : null }));
-    const articles = (await allArticles()).filter((a) => a.status === "published");
-    const downloads = (await allDownloads()).filter((d) => d.status === "published");
+    const engagements = allEngagements.filter((e) => e.status === "published").map((e) => ({ ...e, video: e.videoId ? byId.get(e.videoId) ?? null : null }));
+    const articles = allArticles.filter((a) => a.status === "published");
+    const downloads = allDownloads.filter((d) => d.status === "published");
     return c.json({ videos, engagements, articles, downloads });
   } catch (e) {
     console.log("public library error", e);
@@ -118,25 +164,74 @@ app.get(`${P}/public/library`, async (c) => {
 });
 
 // ---------- setup & session ----------
-app.get(`${P}/setup/status`, async (c) => c.json({ needsSetup: !(await kv.get("admin:created")) }));
-
-app.post(`${P}/setup`, async (c) => {
+app.get(`${P}/setup/status`, async (c) => {
   try {
-    if (await kv.get("admin:created")) return c.json({ error: "An admin account already exists." }, 403);
+    return c.json({ needsSetup: !(await adminSetupComplete()) });
+  } catch (e) {
+    console.log("setup status error", e);
+    return c.json({ error: "Setup status is unavailable." }, 503);
+  }
+});
+
+app.post(`${P}/setup`, setupBodyLimit, async (c) => {
+  let setupClaimed = false;
+  let userCreated = false;
+  try {
+    if (await adminSetupComplete()) return c.json({ error: "An admin account already exists." }, 403);
     const secret = Deno.env.get("ADMIN_SETUP_CODE");
-    if (!secret) return c.json({ error: "The setup code has not been configured yet." }, 500);
-    const b = await c.req.json();
-    const email = str(b.email, 200).toLowerCase(), password = typeof b.password === "string" ? b.password : "", code = typeof b.code === "string" ? b.code : "";
-    if (code !== secret) return c.json({ error: "That setup code is not correct." }, 403);
+    if (!secret || secret.length < 32) {
+      console.log("ADMIN_SETUP_CODE must contain at least 32 characters.");
+      return c.json({ error: "Secure admin setup is not configured." }, 500);
+    }
+    const b = await c.req.json().catch(() => ({}));
+    const email = str(b.email, 200).toLowerCase();
+    const password = typeof b.password === "string" ? b.password : "";
+    const code = typeof b.code === "string" && b.code.length <= 256 ? b.code : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ error: "Please enter a valid email address." }, 400);
-    if (password.length < 10) return c.json({ error: "Use a password of at least 10 characters." }, 400);
+    if (password.length < 10 || password.length > 256) return c.json({ error: "Use a password between 10 and 256 characters." }, 400);
+
+    const { data: claimRows, error: claimError } = await sb.rpc("claim_admin_setup_attempt", { p_code_valid: code === secret });
+    if (claimError) {
+      console.log("setup rate-limit error", claimError);
+      return c.json({ error: "Admin setup is temporarily unavailable." }, 503);
+    }
+    const claim = claimRows?.[0];
+    if (!claim) return c.json({ error: "Admin setup is temporarily unavailable." }, 503);
+    if (claim.decision === "completed") return c.json({ error: "An admin account already exists." }, 403);
+    if (claim.decision === "rate_limited") {
+      c.header("Retry-After", String(Math.max(1, claim.retry_after_seconds)));
+      return c.json({ error: "Too many setup attempts. Try again later." }, 429);
+    }
+    if (claim.decision === "in_progress") {
+      c.header("Retry-After", String(Math.max(1, claim.retry_after_seconds)));
+      return c.json({ error: "Admin setup is already in progress." }, 409);
+    }
+    if (claim.decision === "invalid_code") return c.json({ error: "That setup code is not correct." }, 403);
+    if (claim.decision !== "claimed") return c.json({ error: "Admin setup is temporarily unavailable." }, 503);
+    setupClaimed = true;
+
     const { error } = await sb.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { role: "admin" } });
-    if (error) return c.json({ error: error.message }, 400);
+    if (error) {
+      const { error: releaseError } = await sb.rpc("finish_admin_setup_attempt", { p_completed: false });
+      if (releaseError) console.log("setup lock release error", releaseError);
+      else setupClaimed = false;
+      console.log("admin account creation error", error);
+      return c.json({ error: "Could not create the admin account. Check that the email is not already registered." }, 400);
+    }
+    userCreated = true;
     await kv.set("admin:created", { email, at: new Date().toISOString() });
+    const { error: completionError } = await sb.rpc("finish_admin_setup_attempt", { p_completed: true });
+    if (completionError) console.log("setup completion error", completionError);
+    else setupClaimed = false;
     return c.json({ ok: true });
   } catch (e) {
     console.log("setup error", e);
-    return c.json({ error: "Setup failed. Please try again." }, 500);
+    if (setupClaimed) {
+      const { error: completionError } = await sb.rpc("finish_admin_setup_attempt", { p_completed: userCreated });
+      if (completionError) console.log("setup lock finalization error", completionError);
+      else if (userCreated) return c.json({ ok: true });
+    }
+    return c.json({ error: userCreated ? "The admin account was created, but setup finalization failed. Try signing in." : "Setup failed. Please try again." }, 500);
   }
 });
 
@@ -145,7 +240,7 @@ app.get(`${P}/admin/whoami`, async (c) => ((await requireAdmin(c)) ? c.json({ ok
 // ---------- admin ----------
 app.get(`${P}/admin/library`, async (c) => {
   if (!(await requireAdmin(c))) return deny(c);
-  return c.json({ videos: await allVideos(), engagements: await allEngagements(), articles: await allArticles(), downloads: await allDownloads() });
+  return c.json(await readLibraryCollections());
 });
 
 for (const kind of ["video", "engagement", "article", "download"] as const) {
@@ -154,8 +249,7 @@ for (const kind of ["video", "engagement", "article", "download"] as const) {
     : kind === "engagement" ? (d.photos ?? []).map((p: any) => p.url)
       : kind === "article" ? [d.coverUrl] : [d.fileUrl];
 
-  app.post(`${P}/admin/${kind}s`, async (c) => {
-    if (!(await requireAdmin(c))) return deny(c);
+  app.post(`${P}/admin/${kind}s`, adminOnly, jsonBodyLimit, async (c) => {
     const r: any = clean(await c.req.json().catch(() => ({})));
     if (r.error) return c.json({ error: r.error }, 400);
     const now = new Date().toISOString();
@@ -164,8 +258,7 @@ for (const kind of ["video", "engagement", "article", "download"] as const) {
     return c.json({ doc });
   });
 
-  app.put(`${P}/admin/${kind}s/:id`, async (c) => {
-    if (!(await requireAdmin(c))) return deny(c);
+  app.put(`${P}/admin/${kind}s/:id`, adminOnly, jsonBodyLimit, async (c) => {
     const id = c.req.param("id");
     const old = await kv.get(`${kind}:${id}`);
     if (!old) return c.json({ error: "Not found." }, 404);
@@ -193,8 +286,7 @@ for (const kind of ["video", "engagement", "article", "download"] as const) {
   });
 }
 
-app.post(`${P}/admin/upload`, async (c) => {
-  if (!(await requireAdmin(c))) return deny(c);
+app.post(`${P}/admin/upload`, adminOnly, uploadBodyLimit, async (c) => {
   try {
     await ensureBucket();
     const form = await c.req.formData();
@@ -210,7 +302,10 @@ app.post(`${P}/admin/upload`, async (c) => {
     const folder = isImage ? "images" : isVideo ? "videos" : "documents";
     const path = `${folder}/${crypto.randomUUID()}.${ext}`;
     const { error } = await sb.storage.from(BUCKET).upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
-    if (error) return c.json({ error: error.message }, 500);
+    if (error) {
+      console.log("storage upload error", error);
+      return c.json({ error: "Upload failed. Please try again." }, 500);
+    }
     return c.json({ url: publicBase() + path });
   } catch (e) {
     console.log("upload error", e);

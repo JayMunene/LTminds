@@ -24,10 +24,11 @@ Requires Node 20.9 or newer. Other scripts: `pnpm build`, `pnpm start`, `pnpm li
    supabase link --project-ref YOUR-PROJECT-REF
    ```
 3. Create the table: `supabase db push` (runs `supabase/migrations/*.sql`), or paste that SQL into the SQL editor.
-4. Choose a private **setup code** (anyone with it can create the first admin account, once):
+4. Choose a private, cryptographically random **setup code** of at least 32 characters (anyone with it can create the first admin account, once):
    ```bash
-   supabase secrets set ADMIN_SETUP_CODE="choose-a-long-random-code"
+   supabase secrets set ADMIN_SETUP_CODE="use-a-32-character-or-longer-random-secret"
    ```
+   Setup rejects oversized request bodies and allows at most 10 incorrect codes per 15 minutes across the project. A valid setup claim expires after two minutes if interrupted.
 5. Deploy the edge function:
    ```bash
    supabase functions deploy make-server-626492fc --no-verify-jwt
@@ -51,7 +52,7 @@ The app does not fall back to a preview Supabase project. It requires the Supaba
 
 ## 4. First admin account
 
-Open `/admin`. On first visit it asks for an email, a password (10+ characters) and the setup code from step 2.4. After that it is a normal sign-in. Use Supabase > Authentication > Users to reset a password if needed.
+Open `/admin`. On first visit it asks for an email, a password (10 to 256 characters) and the setup code from step 2.4. After that it is a normal sign-in. Use Supabase > Authentication > Users to reset a password if needed.
 
 ## 5. Deploy to Vercel
 
