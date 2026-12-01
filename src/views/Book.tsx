@@ -83,8 +83,8 @@ export default function Book() {
           ))}
         </ol>
 
-        <div className="mt-12 grid gap-10 lg:grid-cols-12">
-          <div key={step} className="lg:col-span-8" style={{ animation: "pop .5s" }}>
+        <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div key={step} className="min-w-0 lg:col-span-8" style={{ animation: "pop .5s" }}>
             {step === 0 && (
               <>
                 <h2 className="font-serif text-4xl text-forest sm:text-5xl">Therapy or coaching?</h2>
@@ -172,7 +172,7 @@ export default function Book() {
             </div>
           </div>
 
-          <aside className="lg:col-span-4">
+          <aside className="min-w-0 lg:col-span-4">
             <div className="rounded-[2rem] border border-gold/30 bg-beige p-7 lg:sticky lg:top-28">
               <p className="eyebrow">Your request</p>
               <dl className="mt-4 divide-y divide-gold/30 text-sm">
