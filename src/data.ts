@@ -18,8 +18,6 @@ export const INSURANCE = ["Self-pay (fees on enquiry)", "Receipt for reimburseme
 
 export const CLINS: Clin[] = [
   { slug: "lisa-tiampati", name: "Lisa Tiampati", creds: "Founder & Lead Psychologist", img: SITE_IMAGES.lisa, focus: ["Anxiety & depression", "Relationships", "Youth & autism"], specialties: ["Anxiety", "Relationships", "Youth & family"], modalities: ["CBT"], formats: ["In-Person", "Video"], avail: "Accepting New Clients", ins: ["Self-pay (fees on enquiry)", "Receipt for reimbursement"], bio: "Registered Psychologist (Reg. No. C&P/P/0864/2024, registered as Lisa Kibathi). CBT, mindfulness-based cognitive therapy, person-centred and art therapy for all age groups." },
-  { slug: "daniel-mwangi", name: "Dr. Daniel Mwangi", creds: "Psy.D.", focus: ["Trauma & EMDR", "Burnout", "Executive stress"], specialties: ["Trauma", "Burnout"], modalities: ["EMDR", "Somatic"], formats: ["Video", "In-Person"], avail: "Next opening this week", ins: ["Self-pay (fees on enquiry)", "Employer cover"], bio: "Illustrative profile showing how associate clinicians will appear.", sample: true },
-  { slug: "priya-nair", name: "Dr. Priya Nair", creds: "PhD · LMFT", focus: ["Couples", "Attachment", "Life transitions"], specialties: ["Relationships", "Anxiety"], modalities: ["CBT"], formats: ["Video"], avail: "Accepting New Clients", ins: ["Receipt for reimbursement", "Employer cover"], bio: "Illustrative profile showing how associate clinicians will appear.", sample: true },
 ];
 
 export type Track = "therapy" | "coaching"
