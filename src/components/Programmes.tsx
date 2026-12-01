@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useState } from "react";
+import { SITE_IMAGES } from "@/lib/media";
 import { Button, Icon, Reveal, useApp } from "./ui";
 
 export function Corporate() {
@@ -30,7 +31,7 @@ export function Rooted() {
   const [g, setG] = useState<keyof typeof GROUPS>("Junior");
   return (
     <section id="rooted" className="relative isolate scroll-mt-20 overflow-hidden bg-forest py-20 text-ivory sm:py-28 lg:py-40">
-      <Image src="/img/leaves.png" alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="-z-10 object-cover opacity-20 mix-blend-luminosity" />
+      <Image src={SITE_IMAGES.leaves} alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="-z-10 object-cover opacity-20 mix-blend-luminosity" />
       <div className="mx-auto max-w-[1500px] px-5 md:px-10">
         <Reveal className="max-w-3xl">
           <p className="eyebrow !text-gold-light">Schools, youth &amp; mentorship</p>

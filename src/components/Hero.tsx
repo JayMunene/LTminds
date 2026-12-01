@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { navigate } from "@/router";
+import { SITE_IMAGES } from "@/lib/media";
 import { Button, Icon } from "./ui";
 
 export default function Hero() {
@@ -52,7 +53,7 @@ export default function Hero() {
 
         <div className="relative lg:col-span-5" style={{ animation: "fade 1.6s .3s both" }}>
           <div className="arch relative mx-auto aspect-[4/5.4] w-full max-w-md lg:max-w-none" style={{ transform: "translateY(var(--py,0))" }}>
-            <Image src="/img/room.png" alt="A calm consulting room with morning light, a deep green armchair and a leafy plant" fill priority sizes="(min-width:1024px) 40vw, 100vw" className="object-cover" style={{ transform: "scale(var(--zoom,1.08))" }} />
+            <Image src={SITE_IMAGES.room} alt="A calm consulting room with morning light, a deep green armchair and a leafy plant" fill priority sizes="(min-width:1024px) 40vw, 100vw" className="object-cover" style={{ transform: "scale(var(--zoom,1.08))" }} />
             <div className="absolute inset-0 bg-gradient-to-t from-deep/30 via-transparent to-transparent" />
           </div>
           <div className="arch pointer-events-none absolute -inset-3 mx-auto max-w-md border border-gold/50 lg:max-w-none" aria-hidden />

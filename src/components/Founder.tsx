@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { SITE_IMAGES } from "@/lib/media";
 import { Button, Icon, Reveal, SectionHead, useApp } from "./ui";
 
 const VALUES = ["Compassion", "Integrity", "Excellence", "Accessibility", "Empowerment", "Transformation"];
@@ -14,7 +15,7 @@ export default function Founder() {
           <Reveal className="lg:col-span-5">
             <div className="relative mx-auto max-w-md">
               <div className="arch relative aspect-[4/5.2] bg-forest">
-                <Image src="/img/lisa.png" alt="Lisa Tiampati, Founder & Lead Psychologist of LT Minds" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover object-[50%_25%] transition-transform duration-[1400ms] hover:scale-105" />
+                <Image src={SITE_IMAGES.lisa} alt="Lisa Tiampati, Founder & Lead Psychologist of LT Minds" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover object-[50%_25%] transition-transform duration-[1400ms] hover:scale-105" />
               </div>
               <div className="arch pointer-events-none absolute -inset-3 border border-gold/50" aria-hidden />
             </div>

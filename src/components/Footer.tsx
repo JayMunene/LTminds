@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { Link, navigate } from "@/router";
+import { SITE_IMAGES } from "@/lib/media";
 import { Button, Icon, Logo, Reveal, useApp } from "./ui";
 
 
@@ -10,7 +11,7 @@ export default function Footer({ hideCta = false }: { hideCta?: boolean }) {
   return (
     <>
       {!hideCta && <section className="relative isolate overflow-hidden bg-forest py-24 text-center text-ivory sm:py-32 lg:py-44">
-        <Image src="/img/leaves.png" alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="-z-10 object-cover opacity-25 mix-blend-luminosity" />
+        <Image src={SITE_IMAGES.leaves} alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="-z-10 object-cover opacity-25 mix-blend-luminosity" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-forest via-transparent to-forest" />
         <Reveal className="mx-auto max-w-5xl px-5">
           <p className="eyebrow !text-gold-light">Renewing Your Mind, Transforming Your Life</p>

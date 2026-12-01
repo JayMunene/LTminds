@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useMemo, useState } from "react";
+import { SITE_IMAGES } from "@/lib/media";
 import { Icon, Reveal, SectionHead, useApp } from "./ui";
 import { VideoPlayer } from "./VideoPlayer";
 import type { VideoItem } from "@/lib/library";
@@ -39,7 +40,7 @@ export default function Resources({ videos }: { videos: VideoItem[] }) {
                 <Reveal key={v.id} delay={(i % 3) * 100}>
                   <button onClick={() => setPlaying(v)} className="group flex h-full w-full flex-col overflow-hidden rounded-[2rem] border border-gold/30 bg-ivory text-left transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_40px_70px_-30px_rgba(31,51,40,.45)]">
                     <span className="relative block aspect-video overflow-hidden bg-forest">
-                      {v.thumb ? <Image src={v.thumb} alt="" fill sizes="(min-width:1024px) 33vw, (min-width:768px) 50vw, 100vw" className="object-cover transition-transform duration-1000 group-hover:scale-105" /> : <Image src="/img/leaves.png" alt="" fill sizes="33vw" className="object-cover opacity-50" />}
+                      {v.thumb ? <Image src={v.thumb} alt="" fill sizes="(min-width:1024px) 33vw, (min-width:768px) 50vw, 100vw" className="object-cover transition-transform duration-1000 group-hover:scale-105" /> : <Image src={SITE_IMAGES.leaves} alt="" fill sizes="33vw" className="object-cover opacity-50" />}
                       <span className="absolute inset-0 bg-gradient-to-t from-deep/50 to-transparent" />
                       <span className="absolute left-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ivory/95 text-forest shadow-xl transition duration-500 group-hover:scale-110 group-hover:bg-gold-light"><Play /></span>
                       {v.featured && <span className="absolute left-4 top-4 rounded-full bg-gold-light px-3 py-1 text-[0.65rem] font-medium uppercase tracking-widest text-deep">Featured</span>}

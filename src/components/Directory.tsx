@@ -3,6 +3,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CLINS, FORMATS, INSURANCE, MODALITIES, SPECIALTIES, type Clin } from "@/data";
 import { Link, navigate } from "@/router";
+import { SITE_IMAGES } from "@/lib/media";
 import { Button, Icon, Reveal } from "./ui";
 
 export function ClinicianCard({ c, i = 0 }: { c: Clin; i?: number }) {
@@ -13,7 +14,7 @@ export function ClinicianCard({ c, i = 0 }: { c: Clin; i?: number }) {
           <div className="arch relative aspect-[4/4.4] bg-forest">
             {c.img ? <Image src={c.img} alt={`Portrait of ${c.name}`} fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover object-[50%_25%] transition-transform duration-[1200ms] group-hover:scale-105" /> : (
               <>
-                <Image src="/img/leaves.png" alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover opacity-60" />
+                <Image src={SITE_IMAGES.leaves} alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover opacity-60" />
                 <div className="absolute inset-0 grid place-items-center"><span className="font-serif text-8xl font-light tracking-widest text-gold-light">{c.name.replace("Dr. ", "").split(" ").map((w) => w[0]).join("")}</span></div>
                 <span className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-deep/70 px-3 py-1 text-[0.65rem] uppercase tracking-widest text-ivory/80">Portrait to be supplied</span>
               </>

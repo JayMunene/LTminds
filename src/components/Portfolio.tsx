@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { SITE_IMAGES } from "@/lib/media";
 import { Icon, Reveal } from "./ui";
 import { VideoPlayer } from "./VideoPlayer";
 import type { EngagementItem, VideoItem } from "@/lib/library";
@@ -44,7 +45,7 @@ export default function Portfolio({ engagements }: { engagements: EngagementItem
                     {e.photos.length > 1 && <span className="absolute bottom-3 right-3 rounded-full bg-deep/80 px-3 py-1 text-xs text-ivory">{e.photos.length} photos</span>}
                   </button>
                 ) : (
-                  <div className="relative aspect-[4/3] bg-forest md:col-span-2 md:aspect-auto"><Image src="/img/leaves.png" alt="" fill sizes="40vw" className="object-cover opacity-50" /></div>
+                  <div className="relative aspect-[4/3] bg-forest md:col-span-2 md:aspect-auto"><Image src={SITE_IMAGES.leaves} alt="" fill sizes="40vw" className="object-cover opacity-50" /></div>
                 )}
                 <div className="p-6 sm:p-8 md:col-span-3">
                   <p className="eyebrow">{[e.date, e.location].filter(Boolean).join(" · ")}</p>

@@ -70,6 +70,10 @@ See `content/README.md`. Fill in `content/library.json`, add files to `content/m
 
 The Resources page reads published videos and events from the edge function and is cached for up to a minute. Saving in `/admin` also calls `/api/revalidate`, which refreshes the page immediately.
 
+## Site images
+
+The consulting-room photo, Lisa's portrait and decorative foliage are stored in the public Supabase Storage bucket `make-626492fc-lt-minds-media` under `site/`. `src/lib/media.ts` builds their public URLs from `NEXT_PUBLIC_SUPABASE_URL`. Photos added to the speaking portfolio and video library use the same bucket.
+
 ## Good to know
 
 - Uploaded images are limited to 10 MB and videos to 50 MB (Supabase free plan limit). For longer videos, paste a YouTube or Vimeo link.

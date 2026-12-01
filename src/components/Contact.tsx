@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useState } from "react";
+import { SITE_IMAGES } from "@/lib/media";
 import { Button, Icon, Reveal, SectionHead, useApp, type FormKind } from "./ui";
 
 const PATHS: [string, string, FormKind][] = [
@@ -56,7 +57,7 @@ export default function Contact() {
                 <iframe title="LT Minds office map" loading="lazy" className="size-full" src="https://www.google.com/maps?q=Park+Square+Mall+Ridgeways+Nairobi&output=embed" />
               ) : (
                 <>
-                  <Image src="/img/leaves.png" alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover opacity-30" />
+                  <Image src={SITE_IMAGES.leaves} alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover opacity-30" />
                   <div className="absolute inset-0 grid place-items-center p-6 text-center text-ivory">
                     <div><Icon name="pin" className="mx-auto size-10 text-gold-light" /><p className="mt-4 font-serif text-3xl">Park Square Mall, Ridgeways</p><p className="mx-auto mt-2 max-w-xs text-sm text-ivory/70">The map loads only when you choose, to protect your privacy.</p><div className="mt-6"><Button variant="gold" onClick={() => setMap(true)}>Load Google Map</Button></div></div>
                   </div>

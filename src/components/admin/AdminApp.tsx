@@ -6,6 +6,7 @@ import { ApiError, call, getAdminLibrary, refreshSite } from "./api";
 import { EngagementEditor, VideoEditor } from "./Editors";
 import { Field, input } from "./fields";
 import { FUNCTION_URL, anonHeaders, supabase } from "@/lib/supabase";
+import { SITE_IMAGES } from "@/lib/media";
 import { parseVideoUrl } from "@/lib/video";
 import { CATEGORY_LABELS, type RawEngagement, type RawVideo } from "@/lib/library";
 
@@ -39,7 +40,7 @@ function AuthCard({ phase, onDone }: { phase: "setup" | "login"; onDone: () => v
 
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-forest p-5">
-      <Image src="/img/leaves.png" alt="" fill sizes="100vw" className="object-cover opacity-20 mix-blend-luminosity" priority />
+      <Image src={SITE_IMAGES.leaves} alt="" fill sizes="100vw" className="object-cover opacity-20 mix-blend-luminosity" priority />
       <form onSubmit={submit} className="relative w-full max-w-md rounded-[2rem] bg-ivory p-7 shadow-2xl sm:p-10" style={{ animation: "pop .6s" }}>
         <Logo />
         <p className="eyebrow mt-8">{phase === "setup" ? "First-time setup" : "Admin"}</p>

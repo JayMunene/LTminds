@@ -7,6 +7,7 @@ import { Approach } from "../components/Therapy";
 import { Button, Icon, Reveal, SectionHead, useApp, type FormKind } from "../components/ui";
 import { CLINS } from "@/data";
 import { Link } from "@/router";
+import { SITE_IMAGES } from "@/lib/media";
 
 const AUDIENCES: { t: string; d: string; cta: string; form: FormKind; icon: string }[] = [
   { t: "Individuals & couples", d: "A steady, private space to understand yourself and your relationships.", cta: "Book a Consultation", form: "book", icon: "heart" },
@@ -58,7 +59,7 @@ export default function Home() {
             {SERVICES.map((c, i) => (
               <Reveal key={c.n} delay={(i % 3) * 110}>
                 <Link to={c.to} className="group relative flex h-full min-h-[22rem] flex-col justify-between overflow-hidden rounded-[2rem] border border-gold/30 bg-ivory p-6 transition-all duration-700 hover:-translate-y-1.5 hover:border-forest hover:bg-forest hover:shadow-[0_40px_80px_-30px_rgba(31,51,40,.5)] sm:p-8">
-                  <Image src="/img/leaves.png" alt="" fill sizes="33vw" className="object-cover opacity-0 mix-blend-soft-light transition-opacity duration-700 group-hover:opacity-50" />
+                  <Image src={SITE_IMAGES.leaves} alt="" fill sizes="33vw" className="object-cover opacity-0 mix-blend-soft-light transition-opacity duration-700 group-hover:opacity-50" />
                   <div className="relative flex items-start justify-between">
                     <span className="font-serif text-5xl font-light text-gold transition-colors duration-500 group-hover:text-gold-light">{c.n}</span>
                     <span className="grid size-11 place-items-center rounded-full border border-forest/20 text-forest transition-all duration-500 group-hover:border-gold-light group-hover:bg-gold-light group-hover:text-deep"><Icon name="arrow" className="size-5 -rotate-45 transition-transform duration-500 group-hover:rotate-0" /></span>
@@ -80,7 +81,7 @@ export default function Home() {
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-20">
           <Reveal className="lg:col-span-4">
             <div className="relative mx-auto max-w-sm">
-              <div className="arch relative aspect-[4/5]"><Image src="/img/lisa.png" alt="Lisa Tiampati, Founder & Lead Psychologist of LT Minds" fill sizes="(min-width:1024px) 30vw, 90vw" className="object-cover object-[50%_25%]" /></div>
+              <div className="arch relative aspect-[4/5]"><Image src={SITE_IMAGES.lisa} alt="Lisa Tiampati, Founder & Lead Psychologist of LT Minds" fill sizes="(min-width:1024px) 30vw, 90vw" className="object-cover object-[50%_25%]" /></div>
               <div className="arch pointer-events-none absolute -inset-3 border border-gold/50" aria-hidden />
             </div>
           </Reveal>
@@ -108,7 +109,7 @@ export default function Home() {
       </section>
 
       <section className="relative isolate overflow-hidden bg-forest py-20 text-ivory sm:py-28 lg:py-36">
-        <Image src="/img/leaves.png" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-20 mix-blend-luminosity" />
+        <Image src={SITE_IMAGES.leaves} alt="" fill sizes="100vw" className="-z-10 object-cover opacity-20 mix-blend-luminosity" />
         <div className="mx-auto grid max-w-[1500px] items-end gap-10 px-5 md:px-10 lg:grid-cols-12">
           <Reveal className="lg:col-span-7">
             <p className="eyebrow !text-gold-light">Project ROOTED</p>
